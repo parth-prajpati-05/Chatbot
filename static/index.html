@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyBuddy — Programming Tutor</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --user-bg: #4f46e5;
+      --user-text: #ffffff;
+      --bot-bg: #f8fafc;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --error-text: #b91c1c;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --inline-code-bg: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 820px;
+      height: min(92vh, 840px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge.trimmed {
+      color: var(--warn-text);
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: var(--bg);
+    }
+
+    #banner {
+      display: none;
+      margin: 12px 20px 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    #log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 420px;
+      color: var(--muted);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-size: 1.15rem;
+    }
+
+    .empty-state p {
+      margin: 0 0 16px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .suggestions button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .suggestions button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+      gap: 4px;
+    }
+
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.bot, .msg.error { align-self: flex-start; align-items: flex-start; }
+
+    .role {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .bubble {
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 0.93rem;
+      line-height: 1.55;
+      word-wrap: break-word;
+    }
+
+    .msg.user .bubble {
+      background: var(--user-bg);
+      color: var(--user-text);
+      border-bottom-right-radius: 4px;
+      white-space: pre-wrap;
+    }
+
+    .msg.bot .bubble {
+      background: var(--bot-bg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.error .bubble {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      border-bottom-left-radius: 4px;
+      white-space: pre-wrap;
+    }
+
+    .bubble p {
+      margin: 0 0 8px;
+      white-space: pre-wrap;
+    }
+
+    .bubble p:last-child { margin-bottom: 0; }
+
+    .bubble pre {
+      margin: 8px 0;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      overflow-x: auto;
+      font-size: 0.83rem;
+      line-height: 1.45;
+    }
+
+    .bubble pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .bubble code {
+      background: var(--inline-code-bg);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.86em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .typing {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      padding: 4px 2px;
+    }
+
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .typing span:nth-child(2) { animation-delay: 0.15s; }
+    .typing span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.75); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 12px 20px 14px;
+      background: var(--surface);
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      max-height: 150px;
+      min-height: 44px;
+      padding: 10px 13px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font: inherit;
+      font-size: 0.93rem;
+      line-height: 1.45;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    button.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      height: 44px;
+      transition: background 0.15s ease;
+    }
+
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .meta {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>StudyBuddy</h1>
+        <span id="subtitle">Patient programming tutor</span>
+      </div>
+      <div class="header-actions">
+        <span id="contextBadge" class="badge" title="Sliding context window">0 / 10 turns</span>
+        <button id="newChatBtn" type="button" class="secondary">New Chat</button>
+      </div>
+    </header>
+
+    <div id="banner" role="alert"></div>
+
+    <main id="log" aria-live="polite">
+      <div class="empty-state" id="emptyState">
+        <h2>Ask me anything about coding</h2>
+        <p>I remember earlier messages in this conversation so we can work through problems step by step.</p>
+        <div class="suggestions">
+          <button type="button" data-prompt="Explain Python lists vs tuples with a short example.">Lists vs tuples</button>
+          <button type="button" data-prompt="How do I debug a KeyError in Python?">Debug KeyError</button>
+          <button type="button" data-prompt="Quiz me with a beginner JavaScript loop problem.">JS loop quiz</button>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <form id="chatForm">
+        <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Ask a programming question... (Shift+Enter for new line)" autocomplete="off"></textarea>
+        <button id="sendBtn" type="submit" class="primary">Send</button>
+      </form>
+      <div class="meta">
+        <span>Enter to send &middot; Shift+Enter for new line</span>
+        <span id="charCount">0 / 4000</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const log = document.getElementById("log");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const newChatBtn = document.getElementById("newChatBtn");
+    const charCount = document.getElementById("charCount");
+    const contextBadge = document.getElementById("contextBadge");
+    const subtitle = document.getElementById("subtitle");
+    const banner = document.getElementById("banner");
+
+    const emptyStateMarkup = document.getElementById("emptyState").outerHTML;
+    let maxTurns = 10;
+    let cid = makeId();
+
+    function makeId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+      return "cid-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    }
+
+    function updateContextBadge(ctx) {
+      if (ctx && typeof ctx.max_turns === "number") {
+        maxTurns = ctx.max_turns;
+      }
+      const turns = ctx ? ctx.turns : 0;
+      const dropped = ctx ? ctx.dropped_turns : 0;
+      if (dropped > 0) {
+        contextBadge.textContent = `${turns} / ${maxTurns} turns (${dropped} trimmed)`;
+        contextBadge.classList.add("trimmed");
+      } else {
+        contextBadge.textContent = `${turns} / ${maxTurns} turns`;
+        contextBadge.classList.remove("trimmed");
+      }
+    }
+
+    function showBanner(text) {
+      if (!text) {
+        banner.style.display = "none";
+        banner.textContent = "";
+        return;
+      }
+      banner.textContent = text;
+      banner.style.display = "block";
+    }
+
+    function hideEmptyState() {
+      const el = document.getElementById("emptyState");
+      if (el) el.remove();
+    }
+
+    function appendInlineFormatted(container, text) {
+      const tokenRegex = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+      let lastIndex = 0;
+      let match;
+      while ((match = tokenRegex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+        const token = match[0];
+        if (token.startsWith("`")) {
+          const code = document.createElement("code");
+          code.textContent = token.slice(1, -1);
+          container.appendChild(code);
+        } else {
+          const strong = document.createElement("strong");
+          strong.textContent = token.slice(2, -2);
+          container.appendChild(strong);
+        }
+        lastIndex = tokenRegex.lastIndex;
+      }
+      if (lastIndex < text.length) {
+        container.appendChild(document.createTextNode(text.slice(lastIndex)));
+      }
+    }
+
+    function renderFormattedText(bubble, text) {
+      const fenceRegex = /```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)```/g;
+      let lastIndex = 0;
+      let match;
+      while ((match = fenceRegex.exec(text)) !== null) {
+        const before = text.slice(lastIndex, match.index).trim();
+        if (before) {
+          const p = document.createElement("p");
+          appendInlineFormatted(p, before);
+          bubble.appendChild(p);
+        }
+        const pre = document.createElement("pre");
+        const code = document.createElement("code");
+        code.textContent = match[1].replace(/\n$/, "");
+        pre.appendChild(code);
+        bubble.appendChild(pre);
+        lastIndex = fenceRegex.lastIndex;
+      }
+      const after = text.slice(lastIndex).trim();
+      if (after) {
+        const p = document.createElement("p");
+        appendInlineFormatted(p, after);
+        bubble.appendChild(p);
+      }
+      if (!bubble.childNodes.length) {
+        bubble.textContent = text;
+      }
+    }
+
+    function addMessage(kind, text) {
+      hideEmptyState();
+      const wrapper = document.createElement("div");
+      wrapper.className = `msg ${kind}`;
+
+      const role = document.createElement("div");
+      role.className = "role";
+      role.textContent = kind === "user" ? "You" : kind === "bot" ? "StudyBuddy" : "Error";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      if (kind === "bot") {
+        renderFormattedText(bubble, text);
+      } else {
+        bubble.textContent = text;
+      }
+
+      wrapper.appendChild(role);
+      wrapper.appendChild(bubble);
+      log.appendChild(wrapper);
+      log.scrollTop = log.scrollHeight;
+      return wrapper;
+    }
+
+    function addTypingIndicator() {
+      hideEmptyState();
+      const wrapper = document.createElement("div");
+      wrapper.className = "msg bot";
+      const role = document.createElement("div");
+      role.className = "role";
+      role.textContent = "StudyBuddy";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      const dots = document.createElement("div");
+      dots.className = "typing";
+      dots.innerHTML = "<span></span><span></span><span></span>";
+      bubble.appendChild(dots);
+      wrapper.appendChild(role);
+      wrapper.appendChild(bubble);
+      log.appendChild(wrapper);
+      log.scrollTop = log.scrollHeight;
+      return wrapper;
+    }
+
+    function resizeInput() {
+      messageInput.style.height = "auto";
+      messageInput.style.height = Math.min(messageInput.scrollHeight, 150) + "px";
+      charCount.textContent = `${messageInput.value.length} / 4000`;
+    }
+
+    function setBusy(busy) {
+      sendBtn.disabled = busy;
+      newChatBtn.disabled = busy;
+      messageInput.disabled = busy;
+    }
+
+    async function sendMessage(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      if (trimmed.length > 4000) {
+        addMessage("error", "Message must be 4000 characters or fewer.");
+        return;
+      }
+
+      setBusy(true);
+      addMessage("user", trimmed);
+      const typingEl = addTypingIndicator();
+      const previousValue = messageInput.value;
+      messageInput.value = "";
+      resizeInput();
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversation_id: cid, message: trimmed })
+        });
+        let data = {};
+        try {
+          data = await res.json();
+        } catch (_) {
+          data = {};
+        }
+        typingEl.remove();
+        if (!res.ok) {
+          throw new Error(data.error || `Request failed (${res.status}). Please retry.`);
+        }
+        addMessage("bot", data.reply);
+        if (data.context) updateContextBadge(data.context);
+      } catch (err) {
+        typingEl.remove();
+        const message = err && err.message ? err.message : "Could not reach the server. Please retry.";
+        addMessage("error", message);
+        messageInput.value = previousValue;
+        resizeInput();
+      } finally {
+        setBusy(false);
+        messageInput.focus();
+      }
+    }
+
+    function bindSuggestionButtons() {
+      log.querySelectorAll(".suggestions button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          sendMessage(btn.dataset.prompt || "");
+        });
+      });
+    }
+
+    chatForm.addEventListener("submit", e => {
+      e.preventDefault();
+      sendMessage(messageInput.value);
+    });
+
+    messageInput.addEventListener("input", resizeInput);
+
+    messageInput.addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage(messageInput.value);
+      }
+    });
+
+    newChatBtn.addEventListener("click", async () => {
+      const oldCid = cid;
+      cid = makeId();
+      log.innerHTML = emptyStateMarkup;
+      bindSuggestionButtons();
+      updateContextBadge({ turns: 0, max_turns: maxTurns, dropped_turns: 0 });
+      messageInput.focus();
+      try {
+        await fetch(`/chat/${encodeURIComponent(oldCid)}`, { method: "DELETE" });
+      } catch (_) {
+        // Ignore cleanup errors when resetting UI
+      }
+    });
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.model) {
+          subtitle.textContent = `Patient programming tutor · ${data.model}`;
+        }
+        if (typeof data.max_turns === "number") {
+          maxTurns = data.max_turns;
+          updateContextBadge({ turns: 0, max_turns: maxTurns, dropped_turns: 0 });
+        }
+        if (!data.configured) {
+          showBanner("GEMINI_API_KEY is not set. Add it to your .env file and restart the server before chatting.");
+        }
+      } catch (_) {
+        showBanner("Cannot reach the backend server. Make sure app.py is running.");
+      }
+    }
+
+    bindSuggestionButtons();
+    loadHealth();
+    messageInput.focus();
+  </script>
+</body>
+</html>
